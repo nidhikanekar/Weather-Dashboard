@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A modern, responsive Weather Dashboard featuring real-time weather data, 5-day forecast, air quality, UV index, dynamic ambient themes, and interactive animations.">
+    <meta name="theme-color" content="#0f172a">
+    <title>Atmosphere — Weather Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="theme-clear-day">
+    <!-- Dynamic Ambient Background Particle Canvas -->
+    <canvas id="weatherCanvas" class="weather-canvas" aria-hidden="true"></canvas>
+
+    <!-- Background Gradient Overlay -->
+    <div class="background-overlay" aria-hidden="true"></div>
+
+    <div class="app-container">
+        <!-- Application Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-logo" id="brandLogo">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17.5 19.5 16 21c-2-2-4-2-6 0l-1.5-1.5"></path>
+                        <path d="M20 16.5 18.5 18c-2-2-4-2-6 0l-1.5-1.5"></path>
+                        <path d="M12 2v2"></path>
+                        <path d="M4.93 4.93l1.41 1.41"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="M19.07 4.93l-1.41 1.41"></path>
+                        <path d="M15.94 9.4A5 5 0 1 0 8 13.6h9a3.5 3.5 0 0 0-1.06-4.2z"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Atmosphere</h1>
+                    <span class="brand-tagline">Real-Time Live Forecast</span>
+                </div>
+            </div>
+
+            <!-- Header Controls -->
+            <div class="header-controls">
+                <!-- Location Button -->
+                <button id="geoBtn" class="glass-btn icon-btn" title="Use current location" aria-label="Use current location">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="2" x2="12" y2="5"></line>
+                        <line x1="12" y1="19" x2="12" y2="22"></line>
+                        <line x1="2" y1="12" x2="5" y2="12"></line>
+                        <line x1="19" y1="12" x2="22" y2="12"></line>
+                        <circle cx="12" cy="12" r="7"></circle>
+                        <circle cx="12" cy="12" r="2"></circle>
+                    </svg>
+                    <span class="btn-text">My Location</span>
+                </button>
+
+                <!-- Unit Switcher -->
+                <div class="unit-toggle" id="unitToggleBtn" role="radiogroup" aria-label="Temperature unit selection">
+                    <button id="unitCelsius" class="unit-btn active" role="radio" aria-checked="true" aria-label="Celsius">°C</button>
+                    <button id="unitFahrenheit" class="unit-btn" role="radio" aria-checked="false" aria-label="Fahrenheit">°F</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Search Section -->
+        <section class="search-section" aria-label="Search weather location">
+            <form id="searchForm" class="search-box glass-panel" role="search">
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search city name (e.g. London, Tokyo, New York)..." autocomplete="off" aria-label="City name search input">
+                    <button type="button" id="clearSearchBtn" class="clear-btn hidden" aria-label="Clear search text">&times;</button>
+                </div>
+                <button type="submit" id="searchSubmitBtn" class="search-submit-btn">
+                    <span>Search</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </button>
+            </form>
+
+            <!-- Search History Chips -->
+            <div id="searchHistory" class="search-history-container hidden">
+                <span class="history-label">Recent:</span>
+                <div id="historyList" class="history-chips"></div>
+                <button id="clearHistoryBtn" class="clear-history-link" title="Clear search history">Clear</button>
+            </div>
+        </section>
+
+        <!-- Main Content Grid -->
+        <main class="dashboard-grid">
+            <!-- Hero Section: Current Weather Main Card -->
+            <section class="current-weather-hero glass-card" id="currentWeatherCard" aria-label="Current Weather Overview">
+                <div class="hero-header">
+                    <div class="location-info">
+                        <h2 id="cityName" class="city-title">Loading...</h2>
+                        <div class="location-sub">
+                            <span id="countryBadge" class="country-badge">--</span>
+                            <time id="localTime" class="local-time">--:--</time>
+                        </div>
+                    </div>
+                    <div id="weatherIconContainer" class="hero-weather-icon">
+                        <!-- SVG Weather Icon Injected via JS -->
+                        <div class="icon-placeholder spinner"></div>
+                    </div>
+                </div>
+
+                <div class="hero-body">
+                    <div class="temperature-container">
+                        <span id="currentTemp" class="current-temp">--</span>
+                        <span id="tempUnitDisplay" class="temp-unit">°C</span>
+                    </div>
+
+                    <div class="hero-details">
+                        <div id="weatherCondition" class="weather-condition">Fetching weather...</div>
+                        <div class="feels-like">Feels like <span id="feelsLikeTemp">--</span><span class="unit-symbol">°C</span></div>
+                        <div class="high-low">H: <span id="tempMax">--</span>° • L: <span id="tempMin">--</span>°</div>
+                    </div>
+                </div>
+
+                <!-- Weather Smart Recommendation Banner -->
+                <div class="hero-recommendation glass-inset" id="recommendationCard">
+                    <div class="rec-icon" id="recIcon">💡</div>
+                    <div class="rec-text" id="recText">Checking weather conditions for smart recommendations...</div>
+                </div>
+            </section>
+
+            <!-- Right Column / Detailed Metrics Grid -->
+            <section class="metrics-section" aria-label="Detailed Weather Metrics">
+                <h3 class="section-title">Today's Highlights</h3>
+                <div class="metrics-grid">
+
+                    <!-- Air Quality Index (AQI) Card -->
+                    <div class="metric-card glass-card">
+                        <div class="metric-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9h8M8 15h6M4 6h16M4 18h16"></path></svg>
+                            <span>Air Quality Index</span>
+                        </div>
+                        <div class="metric-body">
+                            <div class="aqi-badge-container">
+                                <span id="aqiValue" class="aqi-value">--</span>
+                                <span id="aqiStatus" class="aqi-status">Normal</span>
+                            </div>
+                            <div class="aqi-bar"><div id="aqiProgress" class="aqi-progress"></div></div>
+                            <div class="metric-sub" id="aqiDetail">PM2.5: -- µg/m³</div>
+                        </div>
+                    </div>
+
+                    <!-- UV Index Card -->
+                    <div class="metric-card glass-card">
+                        <div class="metric-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                            <span>UV Index</span>
+                        </div>
+                        <div class="metric-body">
+                            <div class="uv-value-container">
+                                <span id="uvValue" class="uv-value">--</span>
+                                <span id="uvStatus" class="uv-status">Low</span>
+                            </div>
+                            <div class="uv-bar"><div id="uvProgress" class="uv-progress"></div></div>
+                            <div class="metric-sub" id="uvAdvice">Safe sun exposure</div>
+                        </div>
+                    </div>
+
+                    <!-- Wind Speed & Direction Card -->
+                    <div class="metric-card glass-card">
+                        <div class="metric-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.7 7.7A7.1 7.1 0 0 0 5 10.8M3 13.5A7.1 7.1 0 0 0 15.7 16.6"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8"/></svg>
+                            <span>Wind</span>
+                        </div>
+                        <div class="metric-body wind-body">
+                            <div class="wind-main">
+                                <span id="windSpeed" class="metric-big-val">--</span>
+                                <span class="metric-unit" id="windSpeedUnit">km/h</span>
+                            </div>
+                            <div class="compass-wrapper">
+                                <div id="compassNeedle" class="compass-needle" style="transform: rotate(0deg);">↑</div>
+                                <span id="windDirectionText" class="wind-dir-text">N</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Humidity Card -->
+                    <div class="metric-card glass-card">
+                        <div class="metric-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                            <span>Humidity</span>
+                        </div>
+                        <div class="metric-body">
+                            <div class="humidity-main">
+                                <span id="humidityVal" class="metric-big-val">--</span>
+                                <span class="metric-unit">%</span>
+                            </div>
+                            <div class="metric-sub" id="dewPointText">Dew point: --°</div>
+                        </div>
+                    </div>
+
+                    <!-- Pressure Card -->
+                    <div class="metric-card glass-card">
+                        <div class="metric-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <span>Pressure</span>
+                        </div>
+                        <div class="metric-body">
+                            <div class="pressure-main">
+                                <span id="pressureVal" class="metric-big-val">--</span>
+                                <span class="metric-unit">hPa</span>
+                            </div>
+                            <div class="metric-sub" id="pressureTrend">Standard atmospheric</div>
+                        </div>
+                    </div>
+
+                    <!-- Sunrise & Sunset Card -->
+                    <div class="metric-card glass-card">
+                        <div class="metric-header">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.93 10.93l1.41 1.41M19.07 10.93l-1.41 1.41M2 18h20"/></svg>
+                            <span>Sun Schedule</span>
+                        </div>
+                        <div class="metric-body sun-schedule-body">
+                            <div class="sun-time-row">
+                                <div class="sun-item">
+                                    <span class="sun-icon">🌅</span>
+                                    <div>
+                                        <span class="sun-label">Sunrise</span>
+                                        <span id="sunriseTime" class="sun-time">--:--</span>
+                                    </div>
+                                </div>
+                                <div class="sun-item">
+                                    <span class="sun-icon">🌇</span>
+                                    <div>
+                                        <span class="sun-label">Sunset</span>
+                                        <span id="sunsetTime" class="sun-time">--:--</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- 24-Hour Hourly Timeline Carousel -->
+            <section class="hourly-forecast-section glass-card" aria-label="24-Hour Weather Forecast">
+                <div class="section-header">
+                    <h3 class="section-title">Hourly Forecast</h3>
+                    <span class="subtitle">Next 24 Hours</span>
+                </div>
+                <div id="hourlyTimeline" class="hourly-timeline">
+                    <!-- Hourly items dynamically rendered via JS -->
+                </div>
+            </section>
+
+            <!-- 5-Day Forecast List -->
+            <section class="daily-forecast-section glass-card" aria-label="5-Day Weather Forecast">
+                <div class="section-header">
+                    <h3 class="section-title">5-Day Forecast</h3>
+                    <span class="subtitle">Daily Overview</span>
+                </div>
+                <div id="dailyForecastList" class="daily-forecast-list">
+                    <!-- Daily forecast items dynamically rendered via JS -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Atmosphere Weather Dashboard &copy; 2026 • Powered by Open-Meteo & OpenWeatherMap APIs</p>
+        </footer>
+    </div>
+
+    <!-- Error Toast Notification Banner -->
+    <div id="errorToast" class="error-toast hidden" role="alert" aria-live="assertive">
+        <div class="toast-content">
+            <svg class="toast-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span id="errorMessage">An error occurred while fetching weather data.</span>
+        </div>
+        <button id="closeToastBtn" class="toast-close" aria-label="Close error notification">&times;</button>
+    </div>
+
+    <!-- Loading Skeleton Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden" aria-busy="true" aria-label="Loading weather data">
+        <div class="spinner-container">
+            <div class="glass-spinner"></div>
+            <p class="loading-text">Fetching atmosphere live data...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
